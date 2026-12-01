@@ -518,7 +518,7 @@ export default function Home() {
             ["NAME", "Nolan Pastore"],
             ["SCHOOL", "University of Dayton"],
             ["PROGRAM", "CIS + Communication Management"],
-            ["GRADE", "Junior"],
+            ["GRADE", "Rising Senior"],
             ["LOCATION", "Dayton, OH"],
             ["INTERESTS", "Technology Strategy · Business Systems · Communication"],
           ].map(([label, value], i) => (
@@ -651,7 +651,7 @@ export default function Home() {
                       <div>
                         <p className="font-bold mb-1" style={{ color: "#1a2540" }}>Awards &amp; Honors:</p>
                         <ul className="space-y-1 ml-1">
-                          {["Honors College", "Dean's List — 2 consecutive semesters", "SGA Member of the Year (2026)", "Spirit of Community Award (2026)", "Board of Trustees Synodality Presentation Member", "Chaminade Scholar"].map((award, i) => (
+                          {["Honors College", "Dean's List — Every Semester", "SGA Member of the Year (2026)", "Spirit of Community Award (2026)", "Board of Trustees Synodality Presentation Member", "Chaminade Scholar"].map((award, i) => (
                             <li key={i} className="flex gap-2 items-start">
                               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: "#2563eb", marginTop: 9 }} />{award}
                             </li>
@@ -698,6 +698,27 @@ export default function Home() {
           <Reveal><Heading>Involvement</Heading></Reveal>
           <div className="space-y-28">
 
+             {/* DISNEY COLLEGE PROGRAM */}
+            <Reveal delay={80}>
+              <div id="disney-college-program" className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+                <div>
+                  <div className="w-full aspect-[4/3] overflow-hidden" style={{ border: "1px solid #1e2d45" }}>
+                    <img src="/disney-college-program.jpg" alt="Disney College Program" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" style={{ filter: "brightness(0.85)" }} />
+                  </div>
+                </div>
+                <div>
+                  <p 
+                  className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>The Walt Disney Company</p>
+                  <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>Disney College Program</h3>
+                  <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
+                    {["My role assignment is pending.", "The program offers hands-on experience in hospitality, guest service, and creating memorable experiences for guests."] .map((p, j) => (
+                      <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>{p}</p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
             {/* SGA */}
             <Reveal delay={80}>
               <div id="sga" className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
@@ -708,7 +729,7 @@ export default function Home() {
                   <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>UD Student Government Association</p>
                   <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>Director of Marianist Involvement</h3>
                   <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
-                    {["🏆 Named 2026 SGA Member of the Year", "In my role, I work to connect students with the University of Dayton's Catholic and Marianist identity and foster interfaith dialogue and understanding across campus.", "I organized and hosted a dinner and dialogue event on Marianist social justice history, bringing together students, faculty, and Marianists.", "Over the course of the year, I built relationships across Campus Ministry, student government, faith communities, and student organizations to strengthen belonging and diversity at UD."].map((p, j) => (
+                    {["🏆 Named 2026 SGA Member of the Year", "In my role, I worked to connect students with the University of Dayton's Catholic and Marianist identity and foster interfaith dialogue and understanding across campus.", "I organized and hosted a dinner and dialogue event on Marianist social justice history, bringing together students, faculty, and Marianists.", "Over the course of the year, I built relationships across Campus Ministry, student government, faith communities, and student organizations to strengthen belonging and diversity at UD."].map((p, j) => (
                       <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>{p}</p>
                     ))}
                   </div>

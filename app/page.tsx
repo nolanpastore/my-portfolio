@@ -393,21 +393,55 @@ function Navbar({ visible }: { visible: boolean }) {
   );
 }
 
+/* ── WAIT FOR FONTS (so text never swaps after the page is shown) ── */
+async function waitForFonts() {
+  const wanted = ["Nunito", "Rhodium Libre"];
+  const start = Date.now();
+  while (Date.now() - start < 4000) {
+    const found = new Set<string>();
+    document.fonts.forEach((f) => found.add(f.family.replace(/["']/g, "")));
+    if (wanted.every((w) => found.has(w))) break;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  try {
+    await Promise.all([
+      document.fonts.load("400 1em 'Rhodium Libre'"),
+      document.fonts.load("500 1em Nunito"),
+      document.fonts.load("700 1em Nunito"),
+      document.fonts.load("800 1em Nunito"),
+    ]);
+  } catch {}
+}
+
 /* ── PAGE ── */
 export default function Home() {
   const [show, setShow] = useState(false);
   const [typed, setTyped] = useState("");
-  const [cursorVisible, setCursorVisible] = useState(true);
   const [navVisible, setNavVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const fullText = "Hi, I'm Nolan";
   const pause = 4;
 
   useEffect(() => {
-    const img = new Image();
-    img.src = "/nolan.jpg";
-    img.onload = () => { setLoaded(true); setTimeout(() => setShow(true), 900); };
-    img.onerror = () => { setLoaded(true); setTimeout(() => setShow(true), 900); };
+    let cancelled = false;
+    document.body.style.overflow = "hidden";
+
+    const hero = document.getElementById("parallax-hero") as HTMLImageElement | null;
+    const imageReady = hero ? hero.decode().catch(() => {}) : Promise.resolve();
+    const minDelay = new Promise<void>((resolve) => setTimeout(resolve, 700));
+    const giveUp = new Promise<void>((resolve) => setTimeout(resolve, 8000));
+
+    Promise.race([Promise.all([imageReady, waitForFonts(), minDelay]), giveUp]).then(() => {
+      if (cancelled) return;
+      document.body.style.overflow = "";
+      setLoaded(true);
+      setTimeout(() => setShow(true), 900);
+    });
+
+    return () => {
+      cancelled = true;
+      document.body.style.overflow = "";
+    };
   }, []);
 
   useEffect(() => {
@@ -434,24 +468,31 @@ export default function Home() {
   }, [show]);
 
   useEffect(() => {
-    const blink = setInterval(() => setCursorVisible(v => !v), 530);
-    return () => clearInterval(blink);
-  }, []);
+    const hero = document.getElementById("parallax-hero") as HTMLImageElement | null;
+    let ticking = false;
 
-  useEffect(() => {
-    const handleScroll = () => setNavVisible(window.scrollY > window.innerHeight * 0.8);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    const img = document.getElementById("parallax-hero") as HTMLImageElement | null;
-    const handleParallax = () => {
-      if (!img) return;
-      img.style.transform = `translateY(${window.scrollY * 0.4}px)`;
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY;
+      setNavVisible(y > window.innerHeight * 0.8);
+      if (hero && y < window.innerHeight * 1.5) {
+        hero.style.transform = `translate3d(0, ${y * 0.4}px, 0)`;
+      }
     };
-    window.addEventListener("scroll", handleParallax, { passive: true });
-    return () => window.removeEventListener("scroll", handleParallax);
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    update(); // sync once on load so there is no jump on the first scroll
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   return (
@@ -463,6 +504,8 @@ export default function Home() {
         input, textarea, button { font-family: 'Nunito', sans-serif; }
         @keyframes bounceArrow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
         .bounce-arrow { animation: bounceArrow 1.8s ease-in-out infinite; }
+        @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+        .cursor-blink { animation: caretBlink 1.06s linear infinite; }
       `}</style>
 
       <Navbar visible={navVisible} />
@@ -475,7 +518,7 @@ export default function Home() {
             alt="Nolan Pastore"
             id="parallax-hero"
             className="absolute w-full object-cover"
-            style={{ filter: "brightness(0.75) saturate(0.9)", top: "0%", height: "130%", objectPosition: "center 85%" }}
+            style={{ filter: "brightness(0.75) saturate(0.9)", top: "0%", height: "130%", objectPosition: "center 85%", willChange: "transform" }}
           />
           <div className="absolute inset-0 hidden md:block" style={{ background: "linear-gradient(to left, rgba(13,18,37,0.95) 45%, rgba(13,18,37,0.6) 62%, transparent 78%)" }} />
           <div className="absolute inset-0 md:hidden" style={{ background: "linear-gradient(to top, rgba(13,18,37,0.95) 20%, rgba(13,18,37,0.3) 50%, transparent 80%)" }} />
@@ -483,7 +526,7 @@ export default function Home() {
         <div className="relative z-10 ml-auto w-[42%] pr-16 md:pr-24 text-left hidden md:block">
           <h1 style={{ fontFamily: "'Rhodium Libre', serif", fontSize: "clamp(2.5rem, 5.5vw, 5rem)", fontWeight: 400, letterSpacing: "-0.01em", color: "#e8edf8", lineHeight: 1.05, minHeight: "1.1em", textShadow: "0 2px 20px rgba(0,0,0,0.6)" }}>
             {typed}
-            <span style={{ display: "inline-block", width: "3px", height: "0.85em", backgroundColor: "#2563eb", marginLeft: "4px", verticalAlign: "middle", opacity: cursorVisible ? 1 : 0, transition: "opacity 0.1s", borderRadius: "1px" }} />
+            <span className="cursor-blink" style={{ display: "inline-block", width: "3px", height: "0.85em", backgroundColor: "#2563eb", marginLeft: "4px", verticalAlign: "middle", borderRadius: "1px" }} />
           </h1>
           <p className={`mt-3 ml-1 text-lg font-medium transition-all duration-1000 delay-[1700ms] ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`} style={{ color: "#e8edf8", textShadow: "0 2px 12px rgba(0,0,0,0.6)" }}>
             Student, Developer, and All-Around Nice Guy
@@ -492,7 +535,7 @@ export default function Home() {
         <div className="relative z-10 md:hidden absolute bottom-20 left-0 right-0 px-8 text-center">
           <h1 style={{ fontFamily: "'Rhodium Libre', serif", fontSize: "clamp(2.2rem, 10vw, 3.5rem)", fontWeight: 400, letterSpacing: "-0.01em", color: "#e8edf8", lineHeight: 1.05, minHeight: "1.1em", textShadow: "0 2px 20px rgba(0,0,0,0.6)" }}>
             {typed}
-            <span style={{ display: "inline-block", width: "3px", height: "0.85em", backgroundColor: "#2563eb", marginLeft: "4px", verticalAlign: "middle", opacity: cursorVisible ? 1 : 0, transition: "opacity 0.1s", borderRadius: "1px" }} />
+            <span className="cursor-blink" style={{ display: "inline-block", width: "3px", height: "0.85em", backgroundColor: "#2563eb", marginLeft: "4px", verticalAlign: "middle", borderRadius: "1px" }} />
           </h1>
           <p className={`mt-3 text-base font-medium transition-all duration-1000 delay-[1700ms] ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`} style={{ color: "#e8edf8", textShadow: "0 2px 12px rgba(0,0,0,0.6)" }}>
             Student, Developer, and All-Around Nice Guy
@@ -615,7 +658,8 @@ export default function Home() {
             <Heading>Experience</Heading>
             <div>
               {[
-                { role: "Technology Intern", org: "PNC Bank", date: "Jun 2026 — Aug 2026", location: "Pittsburgh, PA", bullets: ["🏆 Designed the 1st-place pitch deck for a product pitch competition", "Built a Microsoft Copilot AI assistant to streamline data analysis and project work.", "Designed Power BI dashboards with SharePoint and Power Automate to drive business insights."] },
+                { role: "Technology Strategy - SWE Intern", org: "PNC Bank", date: "Sep 2026 — Present", location: "", bullets: ["Conduct research and maintain documentation to support technology strategy initiatives.", "Manage SharePoint resources and knowledge assets to improve team productivity."] },
+                { role: "Enterprise Feature Store - SWE Intern", org: "PNC Bank", date: "Jun 2026 — Aug 2026", location: "Pittsburgh, PA", bullets: ["🏆 Designed the 1st-place pitch deck for a product pitch competition", "Built a Microsoft Copilot AI assistant to streamline data analysis and project work.", "Designed Power BI dashboards with SharePoint and Power Automate to drive business insights."] },
                 { role: "Student Ambassador (Tour Guide)", org: "University of Dayton", date: "Aug 2025 — Present", location: "Dayton, OH", bullets: ["Lead campus tours for prospective students and families.", "Support admission events and represent UD with professionalism and enthusiasm."] },
                 { role: "Technical Support Representative", org: "University of Dayton", date: "Mar 2025 — Present", location: "Dayton, OH", bullets: ["Assist with hardware, software, network, and account issues through in-person help desk and phone line.", "Document and escalate unresolved issues; support university Windows systems."] },
                 { role: "Social Media Coordinator", org: "Hartville RV Center, Inc.", date: "Apr 2019 — Jan 2025", location: "Hartville, OH", bullets: ["🏆 Produced award-winning video content recognized by RVBusiness Magazine’s Top 50 Dealer Awards", "Managed all social media platforms and content strategy.", "Designed marketing materials; automated content creation to boost reach and conversions."] },
@@ -698,20 +742,19 @@ export default function Home() {
           <Reveal><Heading>Involvement</Heading></Reveal>
           <div className="space-y-28">
 
-             {/* DISNEY COLLEGE PROGRAM */}
+            {/* DISNEY COLLEGE PROGRAM */}
             <Reveal delay={80}>
               <div id="disney-college-program" className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
-                <div>
+                <div className="md:order-2">
                   <div className="w-full aspect-[4/3] overflow-hidden" style={{ border: "1px solid #1e2d45" }}>
                     <img src="/disney-college-program.jpg" alt="Disney College Program" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" style={{ filter: "brightness(0.85)" }} />
                   </div>
                 </div>
-                <div>
-                  <p 
-                  className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>The Walt Disney Company</p>
+                <div className="md:order-1">
+                  <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>The Walt Disney Company</p>
                   <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>Disney College Program</h3>
                   <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
-                    {["My role assignment is pending.", "The program offers hands-on experience in hospitality, guest service, and creating memorable experiences for guests."] .map((p, j) => (
+                    {["My role assignment is pending.", "The program offers hands-on experience in hospitality, guest service, and creating memorable experiences for guests."].map((p, j) => (
                       <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>{p}</p>
                     ))}
                   </div>
@@ -790,9 +833,7 @@ export default function Home() {
             <Reveal delay={80}>
               <div id="camp-blue" className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
                 <div className="md:order-2">
-                  <div className="w-full aspect-[4/3] overflow-hidden" style={{ border: "1px solid #1e2d45" }}>
-                    <img src="/camp_blue.jpg" alt="Camp Blue" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" style={{ filter: "brightness(0.85)" }} />
-                  </div>
+                  <InvolvementSlideshow photos={["/camp_blue.jpg", "/camp_blue2.jpg"]} />
                 </div>
                 <div className="md:order-1">
                   <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>Student Transitions and Family Programs</p>
@@ -806,59 +847,59 @@ export default function Home() {
               </div>
             </Reveal>
 
-          {/* DISNEY */}
-          <Reveal delay={80}>
-            <div id="disney" className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
-              <div>
-                <InvolvementSlideshow
-                  photos={["/disney1.jpg", "/disney2.jpg", "/disney3.jpg", "/disney4.jpg"]}
-                  positions={["center", "center", "center", "top"]}
-                />
-              </div>
-
-              <div>
-                <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>
-                  Walt Disney World
-                </p>
-
-                <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>
-                  Disney Dreamers Academy
-                </h3>
-
-                <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
-                  {[
-                    "🏆 Selected for competitive Disney Dreamers program",
-                    "At Disney Dreamers Academy, I coded and developed new light sequences for MagicBand+ products at interactive touchpoints throughout the park, working alongside Disney engineers and technology teams.",
-                    "I also led simulations with Disney executives and coding professionals focused on client interaction skills, gaining insight into how one of the world's most iconic brands uses technology to create memorable guest experiences.",
-                  ].map((p, j) => (
-                    <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>
-                      {p}
-                    </p>
-                  ))}
+            {/* DISNEY */}
+            <Reveal delay={80}>
+              <div id="disney" className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+                <div>
+                  <InvolvementSlideshow
+                    photos={["/disney1.jpg", "/disney2.jpg", "/disney3.jpg", "/disney4.jpg"]}
+                    positions={["center", "center", "center", "top"]}
+                  />
                 </div>
 
-                <div className="mt-6">
-                  <a
-                    href="https://www.disneydreamersacademy.com/dreamers/2022/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-block text-[10px] tracking-[0.2em] uppercase px-5 py-2.5 font-bold transition-all duration-200"
-                    style={{ border: "1px solid #ffffff", color: "#ffffff" }}
-                    onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
-                      e.currentTarget.style.backgroundColor = "#ffffff";
-                      e.currentTarget.style.color = "#0d1225";
-                    }}
-                    onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                      e.currentTarget.style.color = "#ffffff";
-                    }}
-                  >
-                    Learn More About Disney Dreamers
-                  </a>
+                <div>
+                  <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>
+                    Walt Disney World
+                  </p>
+
+                  <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>
+                    Disney Dreamers Academy
+                  </h3>
+
+                  <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
+                    {[
+                      "🏆 Selected for competitive Disney Dreamers program",
+                      "At Disney Dreamers Academy, I coded and developed new light sequences for MagicBand+ products at interactive touchpoints throughout the park, working alongside Disney engineers and technology teams.",
+                      "I also led simulations with Disney executives and coding professionals focused on client interaction skills, gaining insight into how one of the world's most iconic brands uses technology to create memorable guest experiences.",
+                    ].map((p, j) => (
+                      <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>
+                        {p}
+                      </p>
+                    ))}
+                  </div>
+
+                  <div className="mt-6">
+                    <a
+                      href="https://www.disneydreamersacademy.com/dreamers/2022/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block text-[10px] tracking-[0.2em] uppercase px-5 py-2.5 font-bold transition-all duration-200"
+                      style={{ border: "1px solid #ffffff", color: "#ffffff" }}
+                      onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                        e.currentTarget.style.backgroundColor = "#ffffff";
+                        e.currentTarget.style.color = "#0d1225";
+                      }}
+                      onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                        e.currentTarget.style.backgroundColor = "transparent";
+                        e.currentTarget.style.color = "#ffffff";
+                      }}
+                    >
+                      Learn More About Disney Dreamers
+                    </a>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Reveal>
+            </Reveal>
 
             {/* HB198 */}
             <Reveal delay={80}>

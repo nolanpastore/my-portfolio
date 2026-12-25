@@ -562,7 +562,7 @@ export default function Home() {
             ["SCHOOL", "University of Dayton"],
             ["PROGRAM", "CIS + Communication Management"],
             ["GRADE", "Rising Senior"],
-            ["LOCATION", "Dayton, OH"],
+            ["CURRENT LOCATION", "Orlando, FL"],
             ["INTERESTS", "Technology Strategy · Business Systems · Communication"],
           ].map(([label, value], i) => (
             <div key={i} className="py-4" style={{ borderBottom: "1px solid #d0dae8" }}>
@@ -751,14 +751,14 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="md:order-1">
-                  <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>The Walt Disney Company</p>
-                  <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>Disney College Program</h3>
-                  <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
-                    {["My role assignment is pending.", "The program offers hands-on experience in hospitality, guest service, and creating memorable experiences for guests."].map((p, j) => (
-                      <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>{p}</p>
-                    ))}
-                  </div>
-                </div>
+  <p className="text-[11px] tracking-[0.25em] uppercase mb-2 font-bold" style={{ color: "#2563eb" }}>Disney College Program</p>
+  <h3 className="font-bold mb-6 leading-tight" style={{ fontSize: "clamp(1.4rem, 2.5vw, 2rem)", color: "#e8edf8" }}>Jungle Cruise Skipper</h3>
+  <div className="space-y-4 text-[15px] leading-8 font-medium" style={{ color: "#9eb0cc" }}>
+    {["Selected for the Disney College Program", "As a Jungle Cruise Skipper, I pilot the boat and narrate each voyage, delivering a live, joke-filled script while keeping guests safe and engaged.", "The role builds real-time communication, improvisation, and guest-service skills, and shows me how a large organization delivers consistent, memorable experiences at scale."].map((p, j) => (
+      <p key={j} style={j === 0 ? { fontWeight: 800, color: "#e8edf8" } : {}}>{p}</p>
+    ))}
+  </div>
+</div>
               </div>
             </Reveal>
 
